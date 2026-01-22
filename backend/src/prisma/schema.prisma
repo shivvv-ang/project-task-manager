@@ -1,15 +1,88 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  url  = env("DATABASE_URL")
 }
+
+
+enum TaskStatus {
+  todo
+  in_progress
+  done
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+}
+
+enum ExportStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+
+model User {
+  id String @id @default(uuid())
+  name String
+  email String  @unique
+  passwordHash String @map("password_hash")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  projects Project[]
+  tasks Task[]
+  exports Export[]
+
+  @@map("users")
+}
+
+model Project{
+ id String @id @default(uuid())
+ name String
+ description String?
+ ownerId     String   @map("owner_id")
+ owner       User     @relation(fields: [ownerId], references: [id])
+ createdAt  DateTime @default(now()) @map("created_at")
+
+ tasks Task[]
+ exports Export[]
+
+ @@map("projects")
+}
+
+model Task{
+   id String @id @default(uuid())
+   title String
+   description String?
+   projectId String @map("project_id")
+   project Project @relation(fields: [projectId],references: [id])
+   createdAt  DateTime @default(now()) @map("created_at")
+   status TaskStatus @default(todo)
+   priority TaskPriority @default(low)
+   assignedTo String? @map("assigned_to")
+   assignee   User?   @relation(fields: [assignedTo], references: [id])
+   due_date DateTime?
+   @@map("tasks")
+}
+
+model Export{
+   id String @id @default(uuid())
+   userId String
+   user User @relation(fields: [userId],references: [id])
+   projectId String
+   project Project @relation(fields: [projectId],references: [id])
+   status ExportStatus @default(pending)
+   filePath String? @map("file_path")
+   createdAt  DateTime @default(now()) @map("created_at")
+   completedAt DateTime? @map("completed_at")
+   @@map("exports")
+}
+
