@@ -9,14 +9,17 @@ import { getCache, setCache, deleteCache } from "../utils/cache.js";
 import { AppError } from "../utils/AppError.js";
 import { createProjectSchema } from "../validation/project.schema.js";
 import { idParamSchema } from "../validation/common.schema.js";
+import { logger } from "../utils/logger.js";
 
 export const listProjects = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
+  logger.info("[PROJECT] List projects", { userId });
   const cacheKey = `projects:user:${userId}`;
 
   const cached = await getCache(cacheKey);
 
   if (cached) {
+    logger.info("[PROJECT] Cache hit", { cacheKey });
     return res.json({
       success: true,
       source: "cache",
@@ -40,10 +43,19 @@ export const createNewProject = async (req: AuthRequest, res: Response) => {
 
   const { name, description } = createProjectSchema.parse(req.body);
 
+  logger.info("[PROJECT] Creating project", {
+    userId,
+    name,
+  });
+
   const project = await createProject(userId, name, description);
 
   //  Invalidate project list cache
   await deleteCache(`projects:user:${userId}`);
+
+  logger.info("[PROJECT] Cache invalidated", {
+    key: `projects:user:${userId}`,
+  });
 
   res.status(201).json({
     success: true,
@@ -55,10 +67,16 @@ export const getProjectDetails = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
   const { id: projectId } = idParamSchema.parse(req.params);
 
+  logger.info("[PROJECT] Get details", {
+    userId,
+    projectId,
+  });
+
   const cacheKey = `project:${projectId}`;
 
   const cached = await getCache(cacheKey);
   if (cached) {
+    logger.info("[PROJECT] Cache hit", { projectId });
     return res.json({
       success: true,
       source: "cache",
