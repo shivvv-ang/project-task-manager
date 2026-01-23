@@ -1,0 +1,12 @@
+import { z } from "zod";
+
+export const createProjectSchema = z.object({
+  name: z.string().trim().min(1, "Project name is required"),
+
+  description: z
+    .string()
+    .trim()
+    .min(1, "Description cannot be empty")
+    .optional()
+    .nullable(),
+});
