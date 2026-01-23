@@ -7,7 +7,8 @@ import {
 } from "../services/project.service.js";
 import { getCache, setCache, deleteCache } from "../utils/cache.js";
 import { AppError } from "../utils/AppError.js";
-import { createProjectSchema, projectIdParamSchema } from "../validation/project.schema.js";
+import { createProjectSchema } from "../validation/project.schema.js";
+import { idParamSchema } from "../validation/common.schema.js";
 
 export const listProjects = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
@@ -52,7 +53,7 @@ export const createNewProject = async (req: AuthRequest, res: Response) => {
 
 export const getProjectDetails = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
-  const { id: projectId } = projectIdParamSchema.parse(req.params);
+  const { id: projectId } = idParamSchema.parse(req.params);
 
   const cacheKey = `project:${projectId}`;
 

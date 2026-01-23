@@ -6,7 +6,3 @@ export const createProjectSchema = z.object({
   description: z.string().nullable().optional(),
 });
 
-
-export const projectIdParamSchema = z.object({
-  id: z.string().min(1),
-});
