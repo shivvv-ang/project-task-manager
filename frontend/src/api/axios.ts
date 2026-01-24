@@ -14,7 +14,6 @@ API.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401) {
       localStorage.removeItem("token");
-      // optional: redirect to login can be done in route
     }
     return Promise.reject(err);
   },

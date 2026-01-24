@@ -67,11 +67,6 @@ export const getExportStatus = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
   const { id } = idParamSchema.parse(req.params);
 
-  logger.info("[EXPORT] Status check", {
-    userId,
-    exportId: id,
-  });
-
   const exportRecord = await prisma.export.findFirst({
     where: { id, userId },
   });
@@ -80,31 +75,40 @@ export const getExportStatus = async (req: AuthRequest, res: Response) => {
     throw new AppError("NOT_FOUND", "Export not found", 404);
   }
 
-  if (exportRecord.status === "completed" && exportRecord.filePath) {
-    logger.info("[EXPORT] Download requested", {
-      exportId: id,
-      filePath: exportRecord.filePath,
-    });
-
-    // check if file exists
-    try {
-      await fs.access(exportRecord.filePath, fsConstants.F_OK);
-    } catch {
-      throw new AppError("FILE_NOT_FOUND", "Export file missing", 500);
-    }
-
-    // send file directly as download
-    return res.download(
-      exportRecord.filePath,
-      `${exportRecord.projectId}.json`,
-    );
-  }
-
-  res.json({
+  return res.json({
     success: true,
-    data: exportRecord,
+    data: {
+      id: exportRecord.id,
+      status: exportRecord.status,
+      downloadUrl:
+        exportRecord.status === "completed"
+          ? `/api/exports/${exportRecord.id}/download`
+          : null,
+    },
   });
 };
+
+export const downloadExport = async (req: AuthRequest, res: Response) => {
+  const userId = req.user!.userId;
+  const { id } = idParamSchema.parse(req.params);
+
+  const exportRecord = await prisma.export.findFirst({
+    where: { id, userId },
+  });
+
+  if (
+    !exportRecord ||
+    exportRecord.status !== "completed" ||
+    !exportRecord.filePath
+  ) {
+    throw new AppError("BAD_REQUEST", "Export not ready", 400);
+  }
+
+  await fs.access(exportRecord.filePath, fsConstants.R_OK);
+
+  return res.download(exportRecord.filePath, `${exportRecord.projectId}.json`);
+};
+
 
 export const listExports = async (req: AuthRequest, res: Response) => {
   const userId = req.user!.userId;
