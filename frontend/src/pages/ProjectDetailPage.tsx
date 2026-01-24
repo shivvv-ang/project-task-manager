@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import type { Task } from "../types/task";
@@ -17,65 +17,141 @@ const ProjectDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const projectId = id!;
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const navigate = useNavigate();
 
   const { data: project, isPending } = useProject(id!);
   const { mutate: createTask, isPending: creating } = useCreateTask(id!);
   const { mutate: updateTask, isPending: updating } = useUpdateTask(id!);
   const { mutate: deleteTask } = useDeleteTask(id!);
-
   if (isPending) {
     return (
-      <div className="p-6 space-y-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <TaskSkeleton key={i} />
-        ))}
+      <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+          <div className="space-y-6">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <TaskSkeleton key={i} />
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">{project.name}</h1>
-        <ExportProjectButton projectId={id!} />
-      </div>
+    <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        <div className="mb-8">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
+            <div>
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mb-3 transition-colors"
+              >
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+                Back to Projects
+              </button>
+              <h1 className="text-3xl sm:text-4xl font-bold text-gray-900">
+                {project.name}
+              </h1>
+              {project.description && (
+                <p className="text-gray-600 mt-2">{project.description}</p>
+              )}
+            </div>
+            <ExportProjectButton projectId={project.id} />
+          </div>
+        </div>
 
-      <TaskForm
-        initialTask={selectedTask}
-        isLoading={creating || updating}
-        onSubmit={(data) => {
-          if (selectedTask) {
-            updateTask(
-              { id: selectedTask.id, payload: data },
-              {
-                onSuccess: () => {
-                  toast.success("Task updated");
-                  setSelectedTask(null);
-                },
-              },
-            );
-          } else {
-            createTask(
-              { ...data, projectId },
-              { onSuccess: () => toast.success("Task created") },
-            );
-          }
-        }}
-      />
-
-      <div className="space-y-3">
-        {project.tasks.map((task: Task) => (
-          <TaskCard
-            key={task.id}
-            task={task}
-            onEdit={setSelectedTask}
-            onDelete={(taskId) =>
-              deleteTask(taskId, {
-                onSuccess: () => toast.success("Task deleted"),
-              })
-            }
+        <div className="mb-8">
+          <TaskForm
+            initialTask={selectedTask}
+            isLoading={creating || updating}
+            onSubmit={(data) => {
+              if (selectedTask) {
+                updateTask(
+                  { id: selectedTask.id, payload: data },
+                  {
+                    onSuccess: () => {
+                      toast.success("Task updated");
+                      setSelectedTask(null);
+                    },
+                  },
+                );
+              } else {
+                createTask(
+                  { ...data, projectId },
+                  { onSuccess: () => toast.success("Task created") },
+                );
+              }
+            }}
           />
-        ))}
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold text-gray-900">
+              Tasks ({project.tasks.length})
+            </h2>
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-gray-600">
+                {project.tasks.filter((task: { status: string; }) => task.status === "done").length}{" "}
+                completed
+              </span>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {project.tasks.map((task: Task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                onEdit={setSelectedTask}
+                onDelete={(taskId) =>
+                  deleteTask(taskId, {
+                    onSuccess: () => toast.success("Task deleted"),
+                  })
+                }
+              />
+            ))}
+          </div>
+
+          {project.tasks.length === 0 && (
+            <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
+                <svg
+                  className="w-8 h-8 text-gray-400"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+                  />
+                </svg>
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                No tasks yet
+              </h3>
+              <p className="text-gray-600">
+                Create your first task to get started
+              </p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
