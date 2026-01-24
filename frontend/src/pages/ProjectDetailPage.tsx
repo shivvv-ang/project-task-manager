@@ -17,12 +17,17 @@ const ProjectDetailPage = () => {
   const { id } = useParams<{ id: string }>();
   const projectId = id!;
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "todo" | "in_progress" | "done"
+  >("all");
+
   const navigate = useNavigate();
 
   const { data: project, isPending } = useProject(id!);
   const { mutate: createTask, isPending: creating } = useCreateTask(id!);
   const { mutate: updateTask, isPending: updating } = useUpdateTask(id!);
   const { mutate: deleteTask } = useDeleteTask(id!);
+
   if (isPending) {
     return (
       <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100">
@@ -37,9 +42,21 @@ const ProjectDetailPage = () => {
     );
   }
 
+  if (!project) return null;
+
+  // Derived filtered tasks
+  const filteredTasks =
+    statusFilter === "all"
+      ? project.tasks
+      : project.tasks.filter(
+          (task: { status: string }) =>
+            task.status === (statusFilter as Task["status"]),
+        );
+
   return (
     <div className="min-h-screen bg-linear-to-br from-gray-50 to-gray-100">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+        {/* Header */}
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2">
             <div>
@@ -73,6 +90,7 @@ const ProjectDetailPage = () => {
           </div>
         </div>
 
+        {/* Task Form */}
         <div className="mb-8">
           <TaskForm
             initialTask={selectedTask}
@@ -98,21 +116,39 @@ const ProjectDetailPage = () => {
           />
         </div>
 
+        {/* Task List */}
         <div>
-          <div className="flex items-center justify-between mb-4">
+          {/* Filter Tabs */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             <h2 className="text-xl font-semibold text-gray-900">
-              Tasks ({project.tasks.length})
+              Tasks ({filteredTasks.length})
             </h2>
-            <div className="flex items-center gap-2 text-sm">
-              <span className="text-gray-600">
-                {project.tasks.filter((task: { status: string; }) => task.status === "done").length}{" "}
-                completed
-              </span>
+
+            <div className="flex items-center gap-2 bg-gray-100 p-1 rounded-lg text-sm">
+              {[
+                { label: "All", value: "all" },
+                { label: "To Do", value: "todo" },
+                { label: "In Progress", value: "in_progress" },
+                { label: "Done", value: "done" },
+              ].map((tab) => (
+                <button
+                  key={tab.value}
+                  onClick={() => setStatusFilter(tab.value as Task["status"])}
+                  className={`px-3 py-1.5 rounded-md transition font-medium ${
+                    statusFilter === tab.value
+                      ? "bg-white text-gray-900 shadow-sm"
+                      : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
           </div>
 
+          {/* Tasks */}
           <div className="space-y-4">
-            {project.tasks.map((task: Task) => (
+            {filteredTasks.map((task: Task) => (
               <TaskCard
                 key={task.id}
                 task={task}
@@ -126,7 +162,8 @@ const ProjectDetailPage = () => {
             ))}
           </div>
 
-          {project.tasks.length === 0 && (
+          {/* Empty State */}
+          {filteredTasks.length === 0 && (
             <div className="text-center py-16 bg-white rounded-xl border border-gray-100">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 mb-4">
                 <svg
@@ -144,11 +181,9 @@ const ProjectDetailPage = () => {
                 </svg>
               </div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                No tasks yet
+                No tasks found
               </h3>
-              <p className="text-gray-600">
-                Create your first task to get started
-              </p>
+              <p className="text-gray-600">No tasks found for this status</p>
             </div>
           )}
         </div>
